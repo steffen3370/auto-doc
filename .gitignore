@@ -2,3 +2,4 @@ generated/
 certs/
 nginx/htpasswd
 _backup/
+.env
