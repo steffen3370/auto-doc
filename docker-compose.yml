@@ -1,0 +1,41 @@
+services:
+  docs-web:
+    image: nginx:alpine
+    restart: unless-stopped
+    volumes:
+      - ./generated:/usr/share/nginx/html:ro
+    networks:
+      - lbsdocs
+
+  docs-proxy:
+    image: nginx:alpine
+    restart: unless-stopped
+    depends_on:
+      - docs-web
+    ports:
+      - "3010:443"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/htpasswd:/etc/nginx/htpasswd:ro
+      - ./certs:/etc/nginx/certs:ro
+      # v2: serve static docs directly (avoid upstream/proxy errors)
+      - ./generated:/usr/share/nginx/html:ro
+    networks:
+      - lbsdocs
+
+  docgen:
+    build: ./docgen
+    profiles: ["manual"]
+    environment:
+      - OPENAPI_URL=${OPENAPI_URL}
+      - CHATS_DIR=/knowledge/chats
+      - OUT_DIR=/generated
+    volumes:
+      - ./knowledge/chats:/knowledge/chats:ro
+      - ./generated:/generated
+    networks:
+      - lbsdocs
+
+networks:
+  lbsdocs:
+    driver: bridge
